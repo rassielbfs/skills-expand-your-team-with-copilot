@@ -6,6 +6,7 @@ A super simple website application that allows students to view and sign up for 
 
 - View all available extracurricular activities
 - Sign up for activities
+- Share a link to an activity through WhatsApp, Facebook, or by copying it
 
 ## Development Guide
 
