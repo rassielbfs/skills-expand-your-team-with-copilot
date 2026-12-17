@@ -38,6 +38,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const difficultyFilters = document.querySelectorAll(".difficulty-filter");
   const dayFilters = document.querySelectorAll(".day-filter");
   const timeFilters = document.querySelectorAll(".time-filter");
+  const sharedActivityNotice = document.getElementById("shared-activity-notice");
+  const sharedActivityLabel = document.getElementById("shared-activity-label");
+  const showAllActivities = document.getElementById("show-all-activities");
 
   // Authentication elements
   const loginButton = document.getElementById("login-button");
@@ -65,6 +68,26 @@ document.addEventListener("DOMContentLoaded", () => {
   let searchQuery = "";
   let currentDay = "";
   let currentTimeRange = "";
+  let sharedActivity = new URL(window.location.href).searchParams.get("activity");
+
+  if (sharedActivity) {
+    sharedActivityLabel.textContent = `Shared activity: ${sharedActivity}`;
+    sharedActivityNotice.classList.remove("hidden");
+  }
+
+  function clearSharedActivity() {
+    if (!sharedActivity) return;
+    sharedActivity = null;
+    sharedActivityNotice.classList.add("hidden");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("activity");
+    window.history.replaceState(null, "", url);
+  }
+
+  showAllActivities.addEventListener("click", () => {
+    clearSharedActivity();
+    displayFilteredActivities();
+  });
 
   // Authentication state
   let currentUser = null;
@@ -445,6 +468,10 @@ document.addEventListener("DOMContentLoaded", () => {
     let filteredActivities = {};
 
     Object.entries(allActivities).forEach(([name, details]) => {
+      if (sharedActivity && name !== sharedActivity) {
+        return;
+      }
+
       const activityType = getActivityType(name, details.description);
 
       // Apply category filter
@@ -494,7 +521,7 @@ document.addEventListener("DOMContentLoaded", () => {
       activitiesList.innerHTML = `
         <div class="no-results">
           <h4>No activities found</h4>
-          <p>Try adjusting your search or filter criteria</p>
+          <p>${sharedActivity ? "This shared activity may no longer be available." : "Try adjusting your search or filter criteria"}</p>
         </div>
       `;
       return;
@@ -606,7 +633,38 @@ document.addEventListener("DOMContentLoaded", () => {
         `
         }
       </div>
+      <div class="share-actions" role="group">
+        <span>Share:</span>
+        <a class="share-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a class="share-facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <button class="copy-activity-link" type="button">Copy link</button>
+      </div>
     `;
+
+    const activityUrl = new URL(window.location.pathname, window.location.origin);
+    activityUrl.searchParams.set("activity", name);
+    const shareUrl = activityUrl.toString();
+    const shareText = `Check out ${name} at Mergington High School!`;
+    const whatsappUrl = new URL("https://wa.me/");
+    whatsappUrl.searchParams.set("text", `${shareText} ${shareUrl}`);
+    const facebookUrl = new URL("https://www.facebook.com/sharer/sharer.php");
+    facebookUrl.searchParams.set("u", shareUrl);
+    const shareActions = activityCard.querySelector(".share-actions");
+    shareActions.setAttribute("aria-label", `Share ${name}`);
+    shareActions.querySelector(".share-whatsapp").href = whatsappUrl.toString();
+    shareActions.querySelector(".share-facebook").href = facebookUrl.toString();
+    shareActions.querySelector(".copy-activity-link").addEventListener("click", async () => {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          throw new Error("Clipboard is unavailable");
+        }
+        await navigator.clipboard.writeText(shareUrl);
+        showMessage(`Link to ${name} copied.`, "success");
+      } catch (error) {
+        console.error("Could not copy activity link:", error);
+        window.prompt("Copy this activity link:", shareUrl);
+      }
+    });
 
     // Add click handlers for delete buttons
     const deleteButtons = activityCard.querySelectorAll(".delete-participant");
@@ -629,12 +687,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Event listeners for search and filter
   searchInput.addEventListener("input", (event) => {
+    clearSharedActivity();
     searchQuery = event.target.value;
     displayFilteredActivities();
   });
 
   searchButton.addEventListener("click", (event) => {
     event.preventDefault();
+    clearSharedActivity();
     searchQuery = searchInput.value;
     displayFilteredActivities();
   });
@@ -642,6 +702,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Add event listeners to category filter buttons
   categoryFilters.forEach((button) => {
     button.addEventListener("click", () => {
+      clearSharedActivity();
       // Update active class
       categoryFilters.forEach((btn) => btn.classList.remove("active"));
       button.classList.add("active");
@@ -664,6 +725,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Add event listeners to day filter buttons
   dayFilters.forEach((button) => {
     button.addEventListener("click", () => {
+      clearSharedActivity();
       // Update active class
       dayFilters.forEach((btn) => btn.classList.remove("active"));
       button.classList.add("active");
@@ -677,6 +739,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Add event listeners for time filter buttons
   timeFilters.forEach((button) => {
     button.addEventListener("click", () => {
+      clearSharedActivity();
       // Update active class
       timeFilters.forEach((btn) => btn.classList.remove("active"));
       button.classList.add("active");
